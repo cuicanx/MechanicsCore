@@ -30,7 +30,10 @@ dependencies {
         implementation(project(":${it.name}"))
     }
 
-    implementation(libs.commandApiShade)
+    // CommandAPI 12.1.0 shade artifact: jitpack transitive variants (paper-vh /
+    // mojang-mapped / nms-dependency) require auth and cannot resolve. Use the
+    // self-contained shade jar obtained previously, placed in the repo root.
+    implementation(files(rootProject.file("commandapi-shade-12.1.0.jar")))
 }
 
 paperPluginYaml {

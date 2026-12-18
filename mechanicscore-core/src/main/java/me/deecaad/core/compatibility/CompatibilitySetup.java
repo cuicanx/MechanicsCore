@@ -17,7 +17,15 @@ public class CompatibilitySetup {
      * @return the server version as string
      */
     public String getVersionAsString() {
-        return MinecraftVersions.getCurrent().toProtocolString();
+        String version = MinecraftVersions.getCurrent().toProtocolString();
+        // FoliaScheduler <= 0.8.0 has no data for MC 26.x and reports protocol -1,
+        // producing "v26_2_R-1" / "v26_3_R-1". A '-' is illegal in a Java class
+        // name, so normalize the trailing "R-1" to "R1" to match the real
+        // v26_2_R1 / v26_3_R1 platform modules.
+        if (version != null && version.endsWith("R-1")) {
+            version = version.substring(0, version.length() - 3) + "R1";
+        }
+        return version;
     }
 
     /**
