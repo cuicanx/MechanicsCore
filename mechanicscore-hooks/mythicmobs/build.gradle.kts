@@ -6,4 +6,5 @@ dependencies {
     compileOnly(project(":mechanicscore-core"))
     compileOnly(libs.paper)
     compileOnly(libs.mythicMobs)
+    compileOnly(libs.foliaScheduler)
 }

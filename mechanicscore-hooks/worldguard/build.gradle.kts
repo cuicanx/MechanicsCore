@@ -5,6 +5,7 @@ plugins {
 dependencies {
     compileOnly(project(":mechanicscore-core"))
     compileOnly(libs.paper)
+    compileOnly(libs.foliaScheduler)
     compileOnly(libs.worldedit) {
         exclude(group = "com.google.guava", module = "guava")
         exclude(group = "com.google.code.gson", module = "gson")
