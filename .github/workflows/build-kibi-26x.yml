@@ -38,22 +38,6 @@ jobs:
           sed -i '/^org.gradle.java.installations.paths=/d' gradle.properties
           sed -i 's#mirrors.cloud.tencent.com/gradle#services.gradle.org/distributions#' gradle/wrapper/gradle-wrapper.properties
 
-      # Diagnose NMS EntityType constants on 26.2/26.3. paperweight exposes
-      # the mojang-mapped minecraft jar on the platform module compileClasspath;
-      # dump its EntityType fields so API drift can be fixed from facts.
-      - name: Dump NMS EntityType fields
-        continue-on-error: true
-        run: |
-          # Force paperweight to materialize the mojang-mapped jars first.
-          ./gradlew :v26_2_R1:compileJava :v26_3_R1:compileJava --no-daemon --no-configuration-cache > /tmp/compile_probe.log 2>&1 || true
-          echo "=== search jars containing net.minecraft.world.entity.EntityType ==="
-          find "$HOME/.gradle/caches" . -name "*.jar" -type f 2>/dev/null | while read -r jar; do
-            if unzip -l "$jar" 2>/dev/null | grep -q "net/minecraft/world/entity/EntityType.class"; then
-              echo "=== FOUND: $jar ==="
-              javap -p -classpath "$jar" net.minecraft.world.entity.EntityType 2>/dev/null | grep -E "static final" | head -60
-            fi
-          done | head -120
-
       - name: Build shadowJar
         run: ./gradlew :mechanicscore-build:shadowJar --no-daemon --stacktrace --no-configuration-cache
         env:

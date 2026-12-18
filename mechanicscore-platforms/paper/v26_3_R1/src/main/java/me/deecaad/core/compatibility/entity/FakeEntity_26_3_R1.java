@@ -29,6 +29,7 @@ import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.block.CraftBlockState;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
+import org.bukkit.craftbukkit.entity.CraftEntityType;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftChatMessage;
@@ -77,7 +78,10 @@ public class FakeEntity_26_3_R1 extends FakeEntity {
             entity = switch (type) {
                 case ITEM -> new ItemEntity(handle, x, y, z, item = CraftItemStack.asNMSCopy((org.bukkit.inventory.ItemStack) data));
                 case FALLING_BLOCK -> {
-                    FallingBlockEntity temp = new FallingBlockEntity(net.minecraft.world.entity.EntityType.FALLING_BLOCK, handle);
+                    // 26.2+ removed the EntityType.FALLING_BLOCK static field; resolve
+                    // the NMS type through the registry via CraftEntityType instead.
+                    FallingBlockEntity temp = (FallingBlockEntity) CraftEntityType.bukkitToMinecraft(EntityType.FALLING_BLOCK)
+                        .create(handle, EntitySpawnReason.COMMAND);
                     temp.setPosRaw(x, y, z);
                     block = (data.getClass() == Material.class
                         ? ((CraftBlockData) ((Material) data).createBlockData()).getState()
@@ -86,13 +90,15 @@ public class FakeEntity_26_3_R1 extends FakeEntity {
                 }
                 case FIREWORK_ROCKET -> new FireworkRocketEntity(handle, item = CraftItemStack.asNMSCopy((org.bukkit.inventory.ItemStack) data), x, y, z, true);
                 case ITEM_DISPLAY -> {
-                    Display.ItemDisplay temp = net.minecraft.world.entity.EntityType.ITEM_DISPLAY.create(handle, EntitySpawnReason.COMMAND);
+                    Display.ItemDisplay temp = (Display.ItemDisplay) CraftEntityType.bukkitToMinecraft(EntityType.ITEM_DISPLAY)
+                        .create(handle, EntitySpawnReason.COMMAND);
                     temp.setPos(x, y, z);
                     temp.setItemStack(CraftItemStack.asNMSCopy((org.bukkit.inventory.ItemStack) data));
                     yield temp;
                 }
                 case BLOCK_DISPLAY -> {
-                    Display.BlockDisplay temp = net.minecraft.world.entity.EntityType.BLOCK_DISPLAY.create(handle, EntitySpawnReason.COMMAND);
+                    Display.BlockDisplay temp = (Display.BlockDisplay) CraftEntityType.bukkitToMinecraft(EntityType.BLOCK_DISPLAY)
+                        .create(handle, EntitySpawnReason.COMMAND);
                     temp.setPos(x, y, z);
                     temp.setBlockState(data.getClass() == Material.class
                         ? ((CraftBlockData) ((Material) data).createBlockData()).getState()
@@ -100,7 +106,8 @@ public class FakeEntity_26_3_R1 extends FakeEntity {
                     yield temp;
                 }
                 case TEXT_DISPLAY -> {
-                    Display.TextDisplay temp = net.minecraft.world.entity.EntityType.TEXT_DISPLAY.create(handle, EntitySpawnReason.COMMAND);
+                    Display.TextDisplay temp = (Display.TextDisplay) CraftEntityType.bukkitToMinecraft(EntityType.TEXT_DISPLAY)
+                        .create(handle, EntitySpawnReason.COMMAND);
                     temp.setPos(x, y, z);
                     yield temp;
                 }
