@@ -50,7 +50,7 @@ jobs:
           find "$HOME/.gradle/caches" . -name "*.jar" -type f 2>/dev/null | while read -r jar; do
             if unzip -l "$jar" 2>/dev/null | grep -q "net/minecraft/world/entity/EntityType.class"; then
               echo "=== FOUND: $jar ==="
-              javap -p -classpath "$jar" net.minecraft.world.entity.EntityType 2>/dev/null | grep -iE "static final.*(FALLING|DISPLAY|ITEM|TNT|ARROW|FIREWORK)" | head -25
+              javap -p -classpath "$jar" net.minecraft.world.entity.EntityType 2>/dev/null | grep -E "static final" | head -60
             fi
           done | head -120
 
