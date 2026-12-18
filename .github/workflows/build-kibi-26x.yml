@@ -54,6 +54,12 @@ jobs:
           javap -p -classpath "$JAR" net.minecraft.world.item.ItemStack 2>/dev/null | grep -iE "asBukkit|Bukkit" | head -10
           echo "=== CraftItemStack asBukkitCopy ==="
           javap -p -classpath "$JAR" org.bukkit.craftbukkit.inventory.CraftItemStack 2>/dev/null | grep -E "asBukkitCopy" | head -5
+          echo "=== UpdateInterval members ==="
+          javap -p -classpath "$JAR" net.minecraft.world.entity.UpdateInterval 2>/dev/null | head -40
+          echo "=== VecDelta ==="
+          javap -p -classpath "$JAR" net.minecraft.network.protocol.game.VecDelta 2>/dev/null | head -25
+          echo "=== CraftItemStack asNMSCopy ==="
+          javap -p -classpath "$JAR" org.bukkit.craftbukkit.inventory.CraftItemStack 2>/dev/null | grep -E "asNMSCopy|asBukkitCopy" | head -8
 
       - name: Build shadowJar
         run: ./gradlew :mechanicscore-build:shadowJar --no-daemon --stacktrace --no-configuration-cache
