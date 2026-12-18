@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.UpdateInterval;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -124,7 +125,11 @@ public class FakeEntity_26_3_R1 extends FakeEntity {
 
         this.setLocation(x, y, z, location.getYaw(), location.getPitch());
         this.cache = entity.getId();
-        this.serverEntity = new ServerEntity(handle, entity, entity.getType().updateInterval(), entity.getType().trackDeltas(), new ServerEntity.Synchronizer() {
+        // 26.3 changed ServerEntity's 3rd parameter from int to UpdateInterval.
+        UpdateInterval updateInterval = entity.getType().hasUpdateInterval()
+            ? UpdateInterval.periodic(entity.getType().updateInterval())
+            : UpdateInterval.NEVER;
+        this.serverEntity = new ServerEntity(handle, entity, updateInterval, entity.getType().trackDeltas(), new ServerEntity.Synchronizer() {
             @Override
             public void sendToTrackingPlayers(Packet<? super ClientGamePacketListener> packet) {
             }
@@ -153,7 +158,8 @@ public class FakeEntity_26_3_R1 extends FakeEntity {
     @Override
     public Object getData() {
         return switch (type) {
-            case ITEM -> item.asBukkitCopy();
+            // 26.3 removed ItemStack.asBukkitCopy(); use CraftItemStack static helper.
+            case ITEM -> CraftItemStack.asBukkitCopy(item);
             case FALLING_BLOCK -> CraftBlockData.createData(block);
             default -> null;
         };
@@ -207,8 +213,14 @@ public class FakeEntity_26_3_R1 extends FakeEntity {
 
     @Override
     public void setPositionRotation(short dx, short dy, short dz, byte yaw, byte pitch) {
-        PosRot packet = new PosRot(cache, dx, dy, dz, yaw, pitch, false);
-        ClientboundRotateHeadPacket head = new ClientboundRotateHeadPacket(entity, convertYaw(yaw));
+        // 26.3 replaced PosRot(int, short, short, short, byte, byte, boolean) with
+        // PosRot(int, VecDelta, byte, byte, boolean); VecDelta has no public factory
+        // from raw shorts. Use an absolute teleport packet instead: the base class
+        // already updated `location` before calling this method.
+        entity.setPos(location.getX(), location.getY(), location.getZ());
+        ClientboundTeleportEntityPacket packet = new ClientboundTeleportEntityPacket(
+            entity.getId(), PositionMoveRotation.of(entity), Set.of(), entity.onGround());
+        ClientboundRotateHeadPacket head = new ClientboundRotateHeadPacket(entity, yaw);
 
         sendPackets(packet, head);
     }
