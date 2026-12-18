@@ -38,6 +38,23 @@ jobs:
           sed -i '/^org.gradle.java.installations.paths=/d' gradle.properties
           sed -i 's#mirrors.cloud.tencent.com/gradle#services.gradle.org/distributions#' gradle/wrapper/gradle-wrapper.properties
 
+      # Diagnose 26.3-specific NMS signature drift (continue on error).
+      - name: Dump 26.3 NMS signatures
+        continue-on-error: true
+        run: |
+          ./gradlew :v26_3_R1:compileJava --no-daemon --no-configuration-cache > /tmp/probe263.log 2>&1 || true
+          JAR="./mechanicscore-platforms/paper/v26_3_R1/.gradle/caches/paperweight/taskCache/mappedServerJar.jar"
+          echo "=== ServerEntity ctors ==="
+          javap -p -classpath "$JAR" net.minecraft.server.level.ServerEntity 2>/dev/null | grep -E "ServerEntity\(" | head -5
+          echo "=== EntityType.updateInterval ==="
+          javap -p -classpath "$JAR" net.minecraft.world.entity.EntityType 2>/dev/null | grep -iE "updateInterval|trackDeltas" | head -10
+          echo "=== PosRot ctors ==="
+          javap -p -classpath "$JAR" 'net.minecraft.network.protocol.game.ClientboundMoveEntityPacket$PosRot' 2>/dev/null | grep -E "PosRot\(" | head -5
+          echo "=== ItemStack bukkit-copy methods ==="
+          javap -p -classpath "$JAR" net.minecraft.world.item.ItemStack 2>/dev/null | grep -iE "asBukkit|Bukkit" | head -10
+          echo "=== CraftItemStack asBukkitCopy ==="
+          javap -p -classpath "$JAR" org.bukkit.craftbukkit.inventory.CraftItemStack 2>/dev/null | grep -E "asBukkitCopy" | head -5
+
       - name: Build shadowJar
         run: ./gradlew :mechanicscore-build:shadowJar --no-daemon --stacktrace --no-configuration-cache
         env:
