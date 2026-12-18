@@ -38,6 +38,35 @@ jobs:
           sed -i '/^org.gradle.java.installations.paths=/d' gradle.properties
           sed -i 's#mirrors.cloud.tencent.com/gradle#services.gradle.org/distributions#' gradle/wrapper/gradle-wrapper.properties
 
+      # Diagnose NMS EntityType constants on 26.2/26.3. paperweight exposes
+      # the mojang-mapped minecraft jar on the platform module compileClasspath;
+      # dump its EntityType fields so API drift can be fixed from facts.
+      - name: Dump NMS EntityType fields
+        continue-on-error: true
+        run: |
+          cat > /tmp/dumpcp.gradle <<'EOF'
+          allprojects {
+            tasks.register("dumpCompileClasspath") {
+              doLast {
+                if (name in ["v26_2_R1", "v26_3_R1"]) {
+                  println "CP_MARKER_" + name
+                  configurations.compileClasspath.files.each { println "CP_JAR_" + it.absolutePath }
+                }
+              }
+            }
+          }
+          EOF
+          ./gradlew -I /tmp/dumpcp.gradle :v26_2_R1:dumpCompileClasspath :v26_3_R1:dumpCompileClasspath --no-daemon --no-configuration-cache -q > cp_dump.txt 2>&1 || true
+          for ver in v26_2_R1 v26_3_R1; do
+            echo "=== $ver EntityType constants ==="
+            awk "/CP_MARKER_${ver}/{f=1;next}/CP_MARKER_/{f=0}f&&/CP_JAR_/{sub(/^CP_JAR_/,\"\");print}" cp_dump.txt | while read -r jar; do
+              if unzip -l "$jar" 2>/dev/null | grep -q "net/minecraft/world/entity/EntityType.class"; then
+                echo "FOUND in $jar"
+                javap -p -classpath "$jar" net.minecraft.world.entity.EntityType 2>/dev/null | grep -iE "static final.*(FALLING|DISPLAY|ITEM|TNT|ARROW)" | head -30
+              fi
+            done
+          done
+
       - name: Build shadowJar
         run: ./gradlew :mechanicscore-build:shadowJar --no-daemon --stacktrace --no-configuration-cache
         env:
